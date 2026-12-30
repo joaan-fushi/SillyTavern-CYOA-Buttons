@@ -11,23 +11,9 @@ A list with story text after it is ignored.
 
 ## Install
 
-This repository is private, so the installer needs a token.
-
-1. On GitHub, create a **fine-grained personal access token** for this repository only, with **Contents: Read-only**.
-2. In SillyTavern: **Extensions** (stacked blocks icon) → **Install Extension**, and paste
-   `https://x-access-token:YOUR_TOKEN@github.com/joaan-fushi/SillyTavern-CYOA-Buttons`
-3. Reload the page.
-
-The token is stored in the installed folder's `.git/config` on the SillyTavern server. Anyone with access to that server's files can read it, which is why it should be read-only and limited to this repository. Updates use the same token, so reinstall after it expires.
-
-### TauriTavern
-
-TauriTavern does not accept Git URLs that contain credentials, so it cannot install a private repository. Either:
-
-- copy this folder to `data/default-user/extensions/SillyTavern-CYOA-Buttons/` (on desktop, then use LAN Sync or TT-Sync to get it to your phone), or
-- make the repository public and install with the plain URL.
-
-A copied folder does not auto-update.
+1. In SillyTavern (or TauriTavern): **Extensions** (stacked blocks icon) → **Install Extension**, and paste
+   `https://github.com/joaan-fushi/SillyTavern-CYOA-Buttons`
+2. Reload the page.
 
 ## Settings
 
