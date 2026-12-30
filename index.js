@@ -10,11 +10,15 @@ const DEFAULT_DIRECTIVE = [
     'Do not write {{char}}\'s actions or replies. Do not add a list of choices or a [CHOICES] block.]',
 ].join(' ');
 
+/** Added after the directive when the player typed the option themselves. */
+const CUSTOM_NOTE = 'That option is {{user}}\'s own rough note: expand it into a full, detailed turn that keeps its intent, rather than copying it word for word.';
+
 const DEFAULTS = Object.freeze({
     enabled: true,
     autoSend: false,
     placement: 'message',
     hideRaw: true,
+    customButton: true,
     directive: DEFAULT_DIRECTIVE,
     useQuickReply: false,
     qrSet: '',
@@ -177,12 +181,15 @@ function buildBar(found, location) {
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', 'Story choices');
     bar.setAttribute('aria-busy', String(Boolean(run)));
-    found.choices.forEach((choice, index) => {
+    // The custom button sits after the last choice, so its index is choices.length.
+    const labels = settings().customButton ? [...found.choices, '✏️ Custom response…'] : found.choices;
+    labels.forEach((choice, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'cyoa-choice menu_button';
         button.dataset.cyoaIndex = String(index);
         button.textContent = choice;
+        if (index === found.choices.length) button.classList.add('cyoa-custom');
         button.disabled = Boolean(run) || isGenerating();
         if (run?.index === index) button.classList.add('cyoa-selected');
         button.addEventListener('click', onChoiceClick);
@@ -235,17 +242,18 @@ function neutralise(choice) {
     return choice.replace(/\{(?=\{)/g, '{ ').replace(/\}(?=\})/g, '} ').replace(/\|/g, '/');
 }
 
-function buildDirective(choice) {
+function buildDirective(choice, custom) {
     const template = settings().directive?.trim() || DEFAULT_DIRECTIVE;
-    return template.includes('{{choice}}')
+    const directive = template.includes('{{choice}}')
         ? template.replace(/\{\{choice\}\}/g, () => choice)
         : `${template}\n${choice}`;
+    return custom ? `${directive}\n${CUSTOM_NOTE}` : directive;
 }
 
-async function impersonate(choice) {
+async function impersonate(choice, custom) {
     const context = ctx();
     const config = settings();
-    const directive = buildDirective(choice);
+    const directive = buildDirective(choice, custom);
 
     if (config.useQuickReply) {
         const api = globalThis.quickReplyApi;
@@ -278,6 +286,16 @@ async function confirmReplaceDraft() {
         return Boolean(await context.Popup.show.confirm('CYOA Buttons', message));
     }
     return window.confirm(message);
+}
+
+/** Asks for the player's own action; resolves to null or '' when cancelled. */
+async function askCustomResponse(initial) {
+    const message = 'What do you do or say? A rough line is enough.';
+    const context = ctx();
+    if (context.Popup?.show?.input) {
+        return context.Popup.show.input('Custom response', message, initial, { rows: 4, okButton: 'Write it' });
+    }
+    return window.prompt(message, initial);
 }
 
 /** Waits for SillyTavern to unlock the send button after a generation. */
@@ -316,11 +334,28 @@ async function onChoiceClick(event) {
     let draft = '';
     try {
         draft = textarea().value;
-        if (draft.trim() && !(await confirmReplaceDraft())) return;
+        const custom = index === shown.choices.length;
+        let choice = shown.choices[index];
+        if (custom) {
+            // Anything already in the message box becomes the starting text.
+            choice = String(await askCustomResponse(draft) ?? '').trim();
+            if (!choice) return;
+            // The chat can move on while the popup is open.
+            const latest = findChoices();
+            if (isGenerating() || latest?.chatId !== shown.chatId || latest.mes !== shown.mes) {
+                setInput(choice);
+                return notify('warning', 'The chat changed, so your text was left in the message box.');
+            }
+            // Put their words back if generation fails.
+            draft = choice;
+        } else if (draft.trim() && !(await confirmReplaceDraft())) {
+            return;
+        }
         // Generate() runs a leftover slash command in the box before generating, so empty it first.
         setInput('');
 
-        await impersonate(shown.choices[index]);
+        const length = ctx().chat.length;
+        await impersonate(choice, custom);
         await waitUntilIdle();
 
         const context = ctx();
@@ -329,12 +364,15 @@ async function onChoiceClick(event) {
         const text = textarea().value.trim();
 
         if (!sameChat) return console.warn(LOG, 'Chat changed during generation; nothing was sent.');
-        if (run.stopped) return console.info(LOG, 'Generation stopped; any partial text stays in the message box.');
+        if (run.stopped) {
+            if (!text) setInput(draft);
+            return console.info(LOG, 'Generation stopped; any partial text stays in the message box.');
+        }
 
         if (!text) {
-            // A Quick Reply may send the turn itself, which leaves the box empty.
+            // A Quick Reply may send the turn itself, which leaves the box empty but adds a message.
+            if (context.chat.length === length) setInput(draft);
             if (!viaQuickReply) {
-                setInput(draft);
                 notify('warning', 'No text was generated. Check the API connection and the browser console.');
             }
             return;
@@ -418,6 +456,7 @@ function addSettingsPanel() {
                 <label class="checkbox_label"><input type="checkbox" data-setting="enabled"><span>Enabled</span></label>
                 <label class="checkbox_label"><input type="checkbox" data-setting="autoSend"><span>Auto-send the generated turn</span></label>
                 <label class="checkbox_label"><input type="checkbox" data-setting="hideRaw"><span>Hide the raw choice block in the message</span></label>
+                <label class="checkbox_label"><input type="checkbox" data-setting="customButton"><span>Show a custom response button</span></label>
                 <label>Placement
                     <select class="text_pole" data-setting="placement">
                         <option value="message">Inside the latest reply</option>
