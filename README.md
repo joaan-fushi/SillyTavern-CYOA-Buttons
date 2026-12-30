@@ -9,6 +9,8 @@ Turns the choices at the end of the latest assistant reply into tappable buttons
 
 A list with story text after it is ignored.
 
+After the choices there is a **Custom response** button. Type a rough line and it is expanded into a full turn, like a set choice. Text already in the message box is filled in for you.
+
 ## Install
 
 1. In SillyTavern (or TauriTavern): **Extensions** (stacked blocks icon) → **Install Extension**, and paste
@@ -24,6 +26,7 @@ A list with story text after it is ignored.
 | Enabled | on | |
 | Auto-send | off | Off: the generated turn waits in the message box (one model call). On: it is sent, and the character replies as usual (impersonation + reply). |
 | Hide raw block | on | Display only. The saved message is never changed. |
+| Custom response button | on | The extra button after the choices. |
 | Placement | inside reply | Inside the reply, a bar above the message box, or both. The bar sits outside the Quick Reply bar. |
 | Impersonation directive | built in | `{{choice}}` is replaced by the tapped text. Sent along with your preset's impersonation prompt. |
 | Run a Quick Reply instead | off | See below. |
