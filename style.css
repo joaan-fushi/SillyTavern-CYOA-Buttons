@@ -1,0 +1,53 @@
+.cyoa-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 8px 0 4px;
+}
+
+.cyoa-choices .cyoa-choice {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    margin: 0;
+    padding: 10px 12px;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    font: inherit;
+    color: var(--SmartThemeBodyColor);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.cyoa-choices .cyoa-choice:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.cyoa-choices .cyoa-choice.cyoa-selected:disabled {
+    opacity: 1;
+    border-color: var(--SmartThemeQuoteColor);
+}
+
+/* The bar scrolls on its own so a long list never pushes the message box off a phone screen. */
+.cyoa-choices.cyoa-in-bar {
+    max-height: 35dvh;
+    overflow-y: auto;
+    margin: 0 0 4px;
+    padding: 4px;
+    background: var(--SmartThemeBlurTintColor);
+    border-radius: 8px;
+}
+
+#cyoa_settings label:not(.checkbox_label) {
+    display: block;
+    margin-top: 6px;
+}
